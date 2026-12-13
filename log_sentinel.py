@@ -10,7 +10,7 @@ def analyze(lines, threshold=5):
         total += 1
         if FAIL.search(line):
             m = IP.search(line)
-            if m:
+            if m and all(int(o) <= 255 for o in m.group(0).split(".")):
                 failures[m.group(0)] += 1
     suspects = [{"ip": ip, "failures": n} for ip, n in failures.most_common() if n >= threshold]
     return {"lines": total, "failed_attempts": sum(failures.values()),
@@ -18,7 +18,8 @@ def analyze(lines, threshold=5):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Detect brute-force patterns in a log file")
-    p.add_argument("logfile"); p.add_argument("--threshold", type=int, default=5)
+    p.add_argument("logfile")
+    p.add_argument("--threshold", type=lambda t: int(t) if int(t) >= 1 else (_ for _ in ()).throw(argparse.ArgumentTypeError("threshold must be >= 1")), default=5)
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
     with open(a.logfile, encoding="utf-8", errors="ignore") as f:
